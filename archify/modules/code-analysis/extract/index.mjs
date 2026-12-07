@@ -5,12 +5,13 @@ import * as goAdapter from './go/index.mjs';
 import * as rustAdapter from './rust/index.mjs';
 import * as cAdapter from './c/index.mjs';
 import * as cppAdapter from './cpp/index.mjs';
+import * as phpAdapter from './php/index.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fail } from './shared/diagnostics.mjs';
 import { JAVA_BUILD_MARKERS, listFiles } from './shared/files.mjs';
 
-const INVENTORY_ADAPTERS = [tsAdapter, pyAdapter, javaAdapter, goAdapter, rustAdapter];
+const INVENTORY_ADAPTERS = [tsAdapter, pyAdapter, javaAdapter, goAdapter, rustAdapter, phpAdapter];
 const ADAPTERS = [...INVENTORY_ADAPTERS, cAdapter, cppAdapter];
 
 export function selectAdapter(root, config, requested) {
@@ -23,7 +24,7 @@ export function selectAdapter(root, config, requested) {
     });
     return adapter;
   }
-  const files = listFiles(root, config);
+  const files = listFiles(root, phpAdapter.inventoryConfig(config));
   const matched = ADAPTERS.filter((a) => INVENTORY_ADAPTERS.includes(a)
     ? a.detect(root, config, files)
     : a.detect(root, config));
@@ -70,7 +71,7 @@ export function selectAdapter(root, config, requested) {
 
 // Report source counts for languages outside the selected adapter's coverage.
 export function otherLanguageFiles(root, config, selectedId) {
-  const files = listFiles(root, config);
+  const files = listFiles(root, phpAdapter.inventoryConfig(config));
   return ADAPTERS.filter((a) => a.id !== selectedId && !(selectedId === 'cpp' && a.id === 'c'))
     .map((a) => ({ adapter: a.id, files: a.countSources(root, config, files) }))
     .filter((x) => x.files > 0);

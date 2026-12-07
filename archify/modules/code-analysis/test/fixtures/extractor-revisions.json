@@ -13,5 +13,10 @@
     "fixture": "java-basic",
     "revision": 14,
     "digest": "1ad85fb9b8ec649cce5e9db6ff6ab0451d5caa4257dde32f308e2508d22d113a"
+  },
+  "php": {
+    "fixture": "php-basic",
+    "revision": 1,
+    "digest": "10581b3e969d3ddb4417db48826520ac876e41ef545235578b015e0a5add1fef"
   }
 }
