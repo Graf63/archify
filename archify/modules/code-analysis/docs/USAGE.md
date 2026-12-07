@@ -95,10 +95,11 @@ The source panel marks captured changes against the base commit: green gutters f
 If the architecture JSON changes or becomes unavailable after startup, the analysis request is rejected and the page asks you to regenerate the diagram. Restart with the updated JSON and open the new URL. The server never rewrites your input JSON or silently combines a new architecture with the previous diagram.
 
 Each run selects one adapter. For mixed roots, choose explicitly with
-`--language ts|py|java|kotlin|go|rust|c|cpp`. The [language matrix](LANGUAGE-REFERENCE.md#capability-matrix)
+`--language ts|py|java|kotlin|go|rust|c|cpp|php`. The [language matrix](LANGUAGE-REFERENCE.md#capability-matrix)
 covers extraction tools, complexity, call models, source questions and C6.
 JS/TS, Python, Java and Kotlin run in Node by default. Python extraction
-needs no interpreter. Java can opt into [JDK binding](JAVA.md#optional-jdk-method-binding).
+needs no interpreter. PHP needs a PHP 8.0+ CLI and never executes the project; see
+[PHP scope and tooling](PHP.md). Java can opt into [JDK binding](JAVA.md#optional-jdk-method-binding).
 When a non-JVM adapter matches, Java and Kotlin remain eligible for automatic
 selection only with a root Maven/Gradle build or Gradle settings file.
 Use `--map overlay-map.json` with `--ir` for explicit component mapping.
