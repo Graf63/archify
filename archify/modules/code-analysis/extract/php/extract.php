@@ -199,6 +199,8 @@ function analyze(string $file, array $tokens, array $ctx, array &$imports, array
     $pendingClassName = null;
     $refs = [];           // to => [line, names, lazy]
     $paren = 0;
+    $controlParen = 0;    // paren depth at the pending control keyword
+    $controlHeaderDone = false; // its (...) header is closed: a following statement is its braceless body
     $n = count($tokens);
     // Closures by reference: an arrow fn would capture the empty stack by value.
     $inFunction = function () use (&$stack) { return in_array('function', $stack, true); };
@@ -247,7 +249,7 @@ function analyze(string $file, array $tokens, array $ctx, array &$imports, array
                 else $unresolved[$status]++;
             }
             if ($inFunction()) $edge['lazy'] = true;
-            elseif ($inControl() || $pending === 'control') $edge['conditional'] = true; // braceless: if ($x) require ...;
+            elseif ($inControl() || ($pending === 'control' && $controlHeaderDone)) $edge['conditional'] = true; // braceless body, not the condition
             if (!isset($edge['to']) || $edge['to'] !== $file) $imports[] = $edge;
         } elseif (in_array($name, CLASS_TOKENS, true) && $prev !== 'T_DOUBLE_COLON' && $prev !== 'T_NEW' && ($tokens[$i + 1][0] ?? '') === 'T_STRING') {
             $pending = 'class';
@@ -275,7 +277,11 @@ function analyze(string $file, array $tokens, array $ctx, array &$imports, array
                 }
             }
         } elseif (in_array($name, CONTROL_TOKENS, true)) {
-            if (!($name === 'T_IF' && $prev === 'T_ELSE')) $pending = 'control';
+            if (!($name === 'T_IF' && $prev === 'T_ELSE')) {
+                $pending = 'control';
+                $controlParen = $paren;
+                $controlHeaderDone = !in_array($name, ['T_IF', 'T_ELSEIF', 'T_FOR', 'T_FOREACH', 'T_WHILE', 'T_SWITCH', 'T_CATCH', 'T_MATCH'], true);
+            }
         } elseif ($name === 'T_CURLY_OPEN' || $name === 'T_DOLLAR_OPEN_CURLY_BRACES') {
             $stack[] = 'other'; // string interpolation: never consumes a pending block
         } elseif ($name === '{') {
@@ -304,6 +310,7 @@ function analyze(string $file, array $tokens, array $ctx, array &$imports, array
         }
         if ($name === '(') $paren++;
         elseif ($name === ')') $paren--;
+        if ($name === ')' && $pending === 'control' && $paren === $controlParen) $controlHeaderDone = true;
 
         // Complexity belongs to the innermost measured function.
         if ($fnStack) {

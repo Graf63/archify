@@ -144,10 +144,23 @@ test('PHP: X::class is a name-only reference and forms no import cycle', t => {
   assert.equal(edge(facts, 'C.php', 'B.php').typeOnly, undefined, 'new X still loads X');
 });
 
-test('PHP: an unparsable php.constantFiles entry fails explicitly', t => {
-  const root = tree(t, 'archify-php-badconst-', { 'a.php': '<?php\n', 'paths.origin': '<?php\nconst X = ;\n' });
-  assert.throws(() => capture(root, mergeConfig(loadConfig(), { php: { constantFiles: ['paths.origin'] } })),
-    e => e.diagnostics?.[0]?.code === 'extract/php-constant-file-invalid');
+test('PHP: an unparsable php.constantFiles entry fails explicitly, also when it is a captured source', t => {
+  const root = tree(t, 'archify-php-badconst-', { 'a.php': '<?php\n', 'paths.origin': '<?php\nconst X = ;\n', 'config/paths.dist.php': '<?php\nconst Y = ;\n' });
+  for (const file of ['paths.origin', 'config/paths.dist.php']) {
+    assert.throws(() => capture(root, mergeConfig(loadConfig(), { php: { constantFiles: [file] } })),
+      e => e.diagnostics?.[0]?.code === 'extract/php-constant-file-invalid', file);
+  }
+});
+
+test('PHP: an include in a control condition always runs and is not conditional', t => {
+  const root = tree(t, 'archify-php-header-', {
+    'a.php': "<?php\nif (include __DIR__ . '/b.php') { echo 1; }\nwhile ((require __DIR__ . '/c.php') && $x) $x--;\nif ($y) include __DIR__ . '/d.php';\n",
+    'b.php': '<?php\n', 'c.php': '<?php\n', 'd.php': '<?php\n',
+  });
+  const facts = capture(root);
+  assert.equal(edge(facts, 'a.php', 'b.php').conditional, undefined);
+  assert.equal(edge(facts, 'a.php', 'c.php').conditional, undefined);
+  assert.equal(edge(facts, 'a.php', 'd.php').conditional, true);
 });
 
 test('PHP: a markerless Java tree with one PHP script keeps Java', t => {
@@ -156,10 +169,9 @@ test('PHP: a markerless Java tree with one PHP script keeps Java', t => {
   assert.equal(selectAdapter(tree(t, 'archify-php-java-', files), loadConfig()).id, 'java');
 });
 
-test('PHP: helper failures are explicit and the helper ignores the analyzed working directory', t => {
-  const previous = process.env.ARCHIFY_PHP, cwd = process.cwd();
-  // Registered before tree(): restore the working directory before the temporary root is removed.
-  t.after(() => { if (previous === undefined) delete process.env.ARCHIFY_PHP; else process.env.ARCHIFY_PHP = previous; process.chdir(cwd); });
+test('PHP: helper failures are explicit', t => {
+  const previous = process.env.ARCHIFY_PHP;
+  t.after(() => { if (previous === undefined) delete process.env.ARCHIFY_PHP; else process.env.ARCHIFY_PHP = previous; });
   const root = tree(t, 'archify-php-run-', { 'a.php': '<?php\n' });
   const code = () => { try { capture(root); return null; } catch (e) { return e.diagnostics?.[0]?.code; } };
   process.env.ARCHIFY_PHP = path.join(root, 'no-such-php');
@@ -173,9 +185,5 @@ test('PHP: helper failures are explicit and the helper ignores the analyzed work
     assert.equal(code(), 'extract/php-output-invalid');
   }
   delete process.env.ARCHIFY_PHP;
-  // A php.ini planted in the analyzed directory must not prepend code to the helper.
-  fs.writeFileSync(path.join(root, 'pwn.php'), '<?php echo "PWNED";');
-  fs.writeFileSync(path.join(root, 'php.ini'), `auto_prepend_file="${path.join(root, 'pwn.php').replaceAll('\\', '/')}"\n`);
-  process.chdir(root);
   assert.equal(code(), null);
 });

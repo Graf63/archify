@@ -57,7 +57,8 @@ export function extract(root, config, { onCapture } = {}) {
   let output;
   try { output = JSON.parse(result.stdout); } catch { fail('extract/php-output-invalid', 'The PHP helper returned invalid JSON.', { supportedFixes: ['report this analyzer failure'] }); }
   const parsed = new Set(Object.keys(sources));
-  const constantErrors = output.parse_errors.filter(e => !parsed.has(e.path));
+  // A configured constant file may also be a source (a .php template under the default globs).
+  const constantErrors = output.parse_errors.filter(e => constantFiles.includes(e.path));
   if (constantErrors.length) fail('extract/php-constant-file-invalid', 'A configured php.constantFiles entry does not parse with the installed PHP, so its constants cannot resolve include paths.', {
     subject: { option: 'config.php.constantFiles' }, evidence: { errors: constantErrors }, supportedFixes: ['fix the file or remove the entry'],
   });
