@@ -16,6 +16,7 @@ requirements for extraction, including fresh paired questions.
 | Rust (`rust`) | Local Cargo targets | Yes | `rust-source-direct-v15` | Saved `.rs` | `.rs` | Yes | Cargo/rustc 1.71+, root `Cargo.toml` and locked helper dependencies |
 | C (`c`) | Active includes | Yes | `cpp-source-direct-v1` | Saved unit or header | `.c` | No | `compile_commands.json`, Python with matching clang bindings and libclang |
 | C++ (`cpp`) | Active includes, including listed C units | Yes | `cpp-source-direct-v1` | Saved unit or header | `.cc`, `.cpp`, `.cxx`, `.C` | No | Same as C |
+| PHP (`php`) | `require`/`include` edges and `use`/`new`/`extends` class references | Yes | None (`calls` empty) | No | No | No | PHP 8.0+ CLI with its tokenizer; the project is never executed |
 
 - **Complexity** covers measured functions in scope. Call models describe
   bounded source references in `raw-facts.json`. A model alone does not
